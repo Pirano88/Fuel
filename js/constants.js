@@ -13,14 +13,6 @@ export const HMRC_RATE_FIRST_10K = 0.45; // £0.45 / mile
 export const HMRC_RATE_OVER_10K = 0.25;  // £0.25 / mile
 
 export const DEFAULT_FX_EUR = 1.18;
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
-
-export const GEMINI_MODEL_PRESETS = [
-  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Recommended)' },
-  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
-  { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview' },
-  { id: 'custom', label: 'Custom model ID...' }
-];
 
 // Canonical UK presets in GBP pence per litre; EU presets in EUR cents per litre.
 // Storing each region in its native currency avoids drift when the live FX rate updates.

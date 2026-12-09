@@ -3,8 +3,7 @@
 import {
   MILES_TO_KM,
   DEFAULT_FX_EUR,
-  DEFAULT_GEMINI_MODEL,
-  GEMINI_MODEL_PRESETS,
+  DEFAULT_FORM_STATE,
   FUEL_PRESET_META,
   EV_TARIFF_PRESETS,
   UK_FEE_CHIPS
@@ -27,7 +26,6 @@ import {
 } from './calc.js';
 import {
   KEYS,
-  lsGet,
   lsSet,
   lsDel,
   lsGetJson,
@@ -40,15 +38,11 @@ import {
   saveGarage,
   loadTrips,
   saveTrips,
-  tripsToCsv,
-  getGeminiConfig,
-  saveGeminiConfig
+  tripsToCsv
 } from './storage.js';
 import {
   fetchBundledPrices,
-  fetchFrankfurterFx,
-  fetchGeminiFuelPrices,
-  testGeminiApiKey
+  fetchFrankfurterFx
 } from './api.js';
 import { iconSvg } from './icons.js';
 
@@ -64,9 +58,9 @@ let exchangeRateEUR = DEFAULT_FX_EUR;
 let activeGarageId = null;
 
 const freshness = {
-  priceSource: 'Built-in defaults',
-  priceDate: null,
+  ukSource: 'DESNZ Weekly Road Fuel Prices (GOV.UK)',
   ukDate: null,
+  euSource: 'European Commission Weekly Oil Bulletin',
   euDate: null,
   fxDate: null,
   fxLive: false
@@ -1154,8 +1148,8 @@ function updateFreshnessUi() {
   const detail = $('dataFreshnessDetail');
 
   const parts = [];
-  if (freshness.priceDate) {
-    parts.push(`Prices: ${fmtShortDate(freshness.priceDate)}`);
+  if (freshness.ukDate) {
+    parts.push(`Prices: ${fmtShortDate(freshness.ukDate)}`);
   } else {
     parts.push('Prices: Built-in');
   }
@@ -1164,15 +1158,17 @@ function updateFreshnessUi() {
   }
 
   if (label) label.textContent = parts.join(' • ');
-  if (dot) dot.classList.toggle('stale', !freshness.fxDate && !freshness.priceDate);
+  if (dot) dot.classList.toggle('stale', !freshness.fxDate && !freshness.ukDate);
 
   if (detail) {
     detail.innerHTML = '';
     const p1 = document.createElement('div');
-    p1.textContent = `Fuel prices: ${freshness.priceSource}${freshness.priceDate ? ` (${fmtShortDate(freshness.priceDate)})` : ''}`;
+    p1.textContent = `UK prices: ${freshness.ukSource}${freshness.ukDate ? ` (${fmtShortDate(freshness.ukDate)})` : ''}`;
     const p2 = document.createElement('div');
-    p2.textContent = `Exchange rate: 1 GBP = ${exchangeRateEUR} EUR${freshness.fxDate ? ` (ECB ${freshness.fxDate})` : ' (fallback)'}`;
-    detail.append(p1, p2);
+    p2.textContent = `EU prices: ${freshness.euSource}${freshness.euDate ? ` (${fmtShortDate(freshness.euDate)})` : ''}`;
+    const p3 = document.createElement('div');
+    p3.textContent = `Exchange rate: 1 GBP = ${exchangeRateEUR} EUR${freshness.fxDate ? ` (ECB ${freshness.fxDate})` : ' (fallback)'}`;
+    detail.append(p1, p2, p3);
   }
 }
 
@@ -1217,39 +1213,24 @@ async function refreshLiveFx(silent = false) {
 
   if (btn) btn.disabled = false;
   if (iconSlot) iconSlot.innerHTML = iconSvg('refresh', 'icon');
+  return Boolean(data);
 }
 
-async function initDataFeeds() {
+async function initDataFeeds(forceFx = false) {
   // 1. Load bundled repo data/prices.json (updated weekly by GitHub Actions)
   const bundled = await fetchBundledPrices();
   if (bundled) {
     Object.assign(presetMap, bundled.presets);
-    freshness.priceSource = bundled.ukSource;
-    freshness.priceDate = bundled.ukDate || bundled.updatedAt;
-    freshness.ukDate = bundled.ukDate;
-    freshness.euDate = bundled.euDate;
-    if (bundled.fxRate) {
+    freshness.ukSource = bundled.ukSource;
+    freshness.ukDate = bundled.ukDate || bundled.updatedAt;
+    freshness.euSource = bundled.euSource;
+    freshness.euDate = bundled.euDate || bundled.updatedAt;
+    if (bundled.fxRate && !freshness.fxLive) {
       exchangeRateEUR = Number(bundled.fxRate.toFixed(4));
       freshness.fxDate = bundled.fxDate;
       const fxLabel = $('fxRateLabel');
       if (fxLabel) fxLabel.textContent = `1£ = ${exchangeRateEUR}€`;
     }
-  }
-
-  // 2. Overlay cached Gemini AI prices if newer than bundled snapshot
-  const cachedPresets = lsGetJson(KEYS.PRESETS, null);
-  const bundledTs = bundled?.updatedAt ? Date.parse(bundled.updatedAt) : 0;
-  if (cachedPresets?.presets && (!bundledTs || (cachedPresets.fetched || 0) >= bundledTs)) {
-    for (const [k, v] of Object.entries(cachedPresets.presets)) {
-      if (typeof v === 'number') presetMap[k] = v;
-      else if (v && typeof v === 'object') {
-        const meta = FUEL_PRESET_META.find((m) => m.key === k);
-        if (meta?.currency === 'EUR' && typeof v.eur === 'number') presetMap[k] = v.eur;
-        else if (typeof v.gbp === 'number') presetMap[k] = v.gbp;
-      }
-    }
-    freshness.priceSource = 'Gemini AI Search';
-    freshness.priceDate = cachedPresets.fetched || freshness.priceDate;
   }
 
   // Update fuel price if user hasn't set a custom price
@@ -1261,97 +1242,23 @@ async function initDataFeeds() {
   updateFreshnessUi();
   renderJourneyResults();
 
-  // 3. Load cached FX or fetch fresh ECB rate if older than 6 hours
+  // 2. Load cached FX or fetch fresh ECB rate if older than 6 hours (or forced)
   const cachedFx = lsGetJson(KEYS.FX, null);
-  if (cachedFx?.rate) {
+  if (cachedFx?.rate && !forceFx) {
     applyFxRate(cachedFx.rate, cachedFx.date, true);
   }
   const fxAge = cachedFx?.fetched ? Date.now() - cachedFx.fetched : Infinity;
-  if (fxAge > 6 * 3600 * 1000) {
-    refreshLiveFx(true);
+  if (forceFx || fxAge > 6 * 3600 * 1000) {
+    await refreshLiveFx(!forceFx);
   }
 }
 
-async function handleFetchAiPrices() {
-  const { apiKey, model } = getGeminiConfig();
-  if (!apiKey) {
-    showToast('Add your Gemini API key in Settings to fetch live prices.');
-    openSettingsModal();
-    return;
-  }
-
-  const btn = $('fetchAiPriceBtn');
-  if (!btn) return;
-  const orig = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = `${iconSvg('spinner', 'icon spin')} Searching...`;
-  showToast('Searching live UK & EU fuel prices via Gemini...');
-
-  try {
-    const result = await fetchGeminiFuelPrices({ apiKey, model });
-    Object.assign(presetMap, result.presets);
-    lsSetJson(KEYS.PRESETS, { presets: presetMap, fetched: result.fetched });
-    freshness.priceSource = 'Gemini AI Search';
-    freshness.priceDate = result.fetched;
-
-    form.customFuelPrice = false;
-    form.fuelPrice = Number(resolveFuelPresetPrice(form.fuelType, presetMap, form.currency, exchangeRateEUR).toFixed(1));
-
-    syncFormToDom();
-    updateFreshnessUi();
-    persistAndCalculate();
-    showToast(`Updated ${result.updatedCount} fuel presets with live prices!`);
-  } catch (err) {
-    showToast(err?.message || 'Error fetching live fuel prices.');
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = orig;
-  }
-}
-
-// ==================== SETTINGS MODAL ====================
-
-function populateGeminiModelSelect(currentModel) {
-  const sel = $('geminiModelPreset');
-  const customInput = $('geminiModelCustom');
-  if (!sel || !customInput) return;
-
-  sel.innerHTML = '';
-  for (const preset of GEMINI_MODEL_PRESETS) {
-    const opt = document.createElement('option');
-    opt.value = preset.id;
-    opt.textContent = preset.label;
-    sel.appendChild(opt);
-  }
-
-  const known = GEMINI_MODEL_PRESETS.some((p) => p.id === currentModel && p.id !== 'custom');
-  if (known) {
-    sel.value = currentModel;
-    customInput.classList.add('hidden');
-    customInput.value = '';
-  } else {
-    sel.value = 'custom';
-    customInput.classList.remove('hidden');
-    customInput.value = currentModel || DEFAULT_GEMINI_MODEL;
-  }
-}
-
-function getSelectedSettingsModel() {
-  const sel = $('geminiModelPreset');
-  const customInput = $('geminiModelCustom');
-  if (sel?.value === 'custom') {
-    return (customInput?.value || '').trim() || DEFAULT_GEMINI_MODEL;
-  }
-  return sel?.value || DEFAULT_GEMINI_MODEL;
-}
+// ==================== DATA & PREFERENCES MODAL ====================
 
 function openSettingsModal() {
-  const { apiKey, model } = getGeminiConfig();
-  $('geminiKeyInput').value = apiKey;
-  populateGeminiModelSelect(model);
   updateFreshnessUi();
   $('settingsModal').classList.remove('hidden');
-  $('geminiKeyInput').focus();
+  $('refreshDataBtn')?.focus();
 }
 
 function closeSettingsModal() {
@@ -1477,8 +1384,6 @@ function bindEvents() {
     form.tankLitres = clampNonNegative(e.target.value, 0);
     persistAndCalculate();
   });
-
-  $('fetchAiPriceBtn').addEventListener('click', handleFetchAiPrices);
 
   // EV inputs
   $('evTariffPreset').addEventListener('change', (e) => {
@@ -1664,53 +1569,34 @@ function bindEvents() {
   $('exportCsvBtn').addEventListener('click', exportTripsCsv);
   $('clearHistoryBtn').addEventListener('click', clearAllTrips);
 
-  // Settings Modal
+  // Data & Preferences Modal
   $('closeSettingsBtn').addEventListener('click', closeSettingsModal);
   $('settingsModal').addEventListener('click', (e) => {
     if (e.target === $('settingsModal')) closeSettingsModal();
   });
-  $('geminiModelPreset').addEventListener('change', (e) => {
-    const isCustom = e.target.value === 'custom';
-    $('geminiModelCustom').classList.toggle('hidden', !isCustom);
-    if (isCustom) $('geminiModelCustom').focus();
-  });
-  $('saveSettingsBtn').addEventListener('click', () => {
-    saveGeminiConfig($('geminiKeyInput').value, getSelectedSettingsModel());
-    closeSettingsModal();
-    showToast('Settings saved.');
-  });
-  $('testGeminiBtn').addEventListener('click', async () => {
-    const key = ($('geminiKeyInput').value || '').trim();
-    const model = getSelectedSettingsModel();
-    if (!key) {
-      showToast('Enter a Gemini API key first.');
-      return;
-    }
-    const btn = $('testGeminiBtn');
+  $('refreshDataBtn').addEventListener('click', async () => {
+    const btn = $('refreshDataBtn');
+    const orig = btn.innerHTML;
     btn.disabled = true;
-    btn.textContent = 'Testing...';
+    btn.innerHTML = `${iconSvg('spinner', 'icon spin')} Refreshing...`;
     try {
-      const name = await testGeminiApiKey({ apiKey: key, model });
-      showToast(`Key valid! Connected to ${name}.`);
-    } catch (err) {
-      showToast(`Key test failed: ${err?.message || 'Unknown error'}`);
+      await initDataFeeds(true);
+      showToast('Refreshed fuel baselines & ECB exchange rate.');
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Test Key';
+      btn.innerHTML = orig;
     }
   });
-  $('clearGeminiBtn').addEventListener('click', () => {
-    lsDel(KEYS.GEMINI_KEY);
-    $('geminiKeyInput').value = '';
-    showToast('Gemini API key removed from this device.');
-  });
-  $('resetPricesBtn').addEventListener('click', async () => {
-    lsDel(KEYS.PRESETS);
-    for (const m of FUEL_PRESET_META) presetMap[m.key] = m.defaultPrice;
-    freshness.priceSource = 'Built-in defaults';
-    freshness.priceDate = null;
-    await initDataFeeds();
-    showToast('Fuel presets reset to bundled snapshot.');
+  $('resetDefaultsBtn').addEventListener('click', () => {
+    form = { ...DEFAULT_FORM_STATE };
+    form.fuelPrice = Number(resolveFuelPresetPrice(form.fuelType, presetMap, form.currency, exchangeRateEUR).toFixed(1));
+    form.evPrice = Number(resolveEvPresetPrice(form.evTariffPreset, form.currency, exchangeRateEUR).toFixed(1));
+    activeGarageId = null;
+    syncFormToDom();
+    renderGarageBar();
+    persistAndCalculate();
+    closeSettingsModal();
+    showToast('Calculator inputs reset to defaults.');
   });
 
   // Garage Modal

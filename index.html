@@ -133,9 +133,6 @@
                 <div>
                   <div class="field-head">
                     <label for="fuelType" class="field-label">Fuel Grade / Station / Country</label>
-                    <button type="button" id="fetchAiPriceBtn" class="btn-link">
-                      <span data-icon="sparkles"></span> Live Prices (AI)
-                    </button>
                   </div>
                   <select id="fuelType" class="select"></select>
                 </div>
@@ -665,47 +662,33 @@
     <!-- Footer -->
     <footer class="app-footer">
       <p>1 Imperial Gallon = 4.54609 L • 1 US Gallon = 3.78541 L • 1 Mile = 1.60934 km</p>
-      <p>FX: ECB reference rate via Frankfurter • UK baselines: DESNZ Weekly Road Fuel Prices • Optional live search: Gemini</p>
+      <p>FX: ECB via Frankfurter • UK: DESNZ Weekly Road Fuel Prices • EU: European Commission Weekly Oil Bulletin</p>
     </footer>
   </div>
 
-  <!-- ==================== SETTINGS MODAL ==================== -->
+  <!-- ==================== DATA & PREFERENCES MODAL ==================== -->
   <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-card stack-sm">
       <div class="row-inline" style="justify-content:space-between;">
-        <h2 id="settingsTitle" class="section-title"><span data-icon="gear"></span> Settings &amp; Data</h2>
+        <h2 id="settingsTitle" class="section-title"><span data-icon="gear"></span> Data &amp; Preferences</h2>
         <button type="button" id="closeSettingsBtn" class="icon-btn" aria-label="Close settings"></button>
       </div>
 
       <div id="dataFreshnessDetail" class="card-sub sub-caption stack-sm"></div>
 
-      <div>
-        <div class="field-head">
-          <label for="geminiKeyInput" class="field-label">Gemini API Key (optional, for Live Prices AI)</label>
-        </div>
-        <input type="password" id="geminiKeyInput" class="input input-mono" autocomplete="off" placeholder="AIza...">
-        <p class="help-text">
-          Free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="link-inline">Google AI Studio</a>. Stored only in this browser and sent only to Google.
-        </p>
-      </div>
-
-      <div>
-        <div class="field-head">
-          <label for="geminiModelPreset" class="field-label">Gemini Model</label>
-        </div>
-        <select id="geminiModelPreset" class="select"></select>
-        <input type="text" id="geminiModelCustom" class="input input-mono hidden" style="margin-top:0.45rem;" placeholder="e.g. gemini-2.5-flash" aria-label="Custom Gemini model ID">
-      </div>
+      <p class="help-text">
+        UK and European fuel baselines refresh automatically every week from official GOV.UK DESNZ and European Commission data, and ECB exchange rates refresh live via Frankfurter. No API keys required.
+      </p>
 
       <div class="row-inline" style="padding-top:0.25rem;">
-        <button type="button" id="saveSettingsBtn" class="btn btn-primary flex-1">Save</button>
-        <button type="button" id="testGeminiBtn" class="btn btn-secondary">Test Key</button>
-        <button type="button" id="clearGeminiBtn" class="btn btn-danger">Remove Key</button>
+        <button type="button" id="refreshDataBtn" class="btn btn-primary flex-1">
+          <span data-icon="refresh"></span> Refresh Prices &amp; FX
+        </button>
       </div>
 
       <div class="divider row-inline" style="justify-content:space-between;">
-        <span class="sub-caption">Reset cached AI prices to repo snapshot</span>
-        <button type="button" id="resetPricesBtn" class="btn btn-sm btn-secondary">Reset Prices</button>
+        <span class="sub-caption">Reset calculator inputs to defaults (keeps Garage &amp; Saved Trips)</span>
+        <button type="button" id="resetDefaultsBtn" class="btn btn-sm btn-secondary">Reset Inputs</button>
       </div>
     </div>
   </div>
