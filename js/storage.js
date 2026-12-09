@@ -1,14 +1,11 @@
-// Safe localStorage persistence for form state, My Garage, Saved Trips, FX, and settings.
+// Safe localStorage persistence for form state, My Garage, Saved Trips, and FX cache.
 
-import { DEFAULT_FORM_STATE, DEFAULT_COMPARE_STATE, DEFAULT_GEMINI_MODEL } from './constants.js';
+import { DEFAULT_FORM_STATE, DEFAULT_COMPARE_STATE } from './constants.js';
 
 export const KEYS = {
   THEME: 'uk_fuel_theme',
   FX: 'uk_fuel_fx',
-  PRESETS: 'uk_fuel_presets',
   TRIPS: 'uk_fuel_trips',
-  GEMINI_KEY: 'uk_fuel_gemini_key',
-  GEMINI_MODEL: 'uk_fuel_gemini_model',
   FORM_STATE: 'uk_fuel_state_v2',
   COMPARE_STATE: 'uk_fuel_compare_v2',
   GARAGE: 'uk_fuel_garage_v2'
@@ -154,21 +151,4 @@ export function tripsToCsv(trips) {
   ]);
 
   return [headers, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
-}
-
-// ==================== SETTINGS ====================
-
-export function getGeminiConfig() {
-  return {
-    apiKey: lsGet(KEYS.GEMINI_KEY, ''),
-    model: lsGet(KEYS.GEMINI_MODEL, DEFAULT_GEMINI_MODEL) || DEFAULT_GEMINI_MODEL
-  };
-}
-
-export function saveGeminiConfig(apiKey, model) {
-  const cleanKey = (apiKey || '').trim();
-  const cleanModel = (model || '').trim() || DEFAULT_GEMINI_MODEL;
-  if (cleanKey) lsSet(KEYS.GEMINI_KEY, cleanKey);
-  else lsDel(KEYS.GEMINI_KEY);
-  lsSet(KEYS.GEMINI_MODEL, cleanModel);
 }

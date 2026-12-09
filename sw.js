@@ -1,6 +1,6 @@
 // Offline-first service worker for UK Fuel & EV Journey Cost Calculator.
 // Bump VERSION whenever app shell files change.
-const VERSION = 'fuel-v2';
+const VERSION = 'fuel-v3';
 
 const SHELL = [
   './',
@@ -47,8 +47,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Live APIs (Frankfurter FX, Gemini AI) always go straight to network
-  if (/frankfurter|generativelanguage\.googleapis/.test(url.hostname)) return;
+  // Live FX API always goes straight to network
+  if (/frankfurter/.test(url.hostname)) return;
 
   // Same-origin app shell & data: network first, only cache valid 200 responses, fall back to cache offline
   if (url.origin === location.origin) {

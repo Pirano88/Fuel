@@ -4,10 +4,9 @@ Offline-ready UK & European journey cost calculator for petrol, diesel, and EVs.
 
 Zero build step and zero runtime CDN dependencies: installs as a standalone PWA (Chrome on Android: menu -> **Install app** / **Add to Home screen**) and works completely offline.
 
-## Live Data
-- **Weekly UK fuel baselines (keyless):** A scheduled GitHub Action (`.github/workflows/update-prices.yml`) refreshes `data/prices.json` every Tuesday from official GOV.UK DESNZ Weekly Road Fuel Prices CSV and Frankfurter ECB FX rates.
-- **Exchange rate (keyless):** ECB reference rate from [Frankfurter](https://frankfurter.dev), refreshed automatically every 6 hours or by tapping the FX button.
-- **Live station/EU fuel prices (optional):** Gemini with Google Search grounding. Add your own key under **Settings** (gear icon) from [Google AI Studio](https://aistudio.google.com/apikey). Your key stays in localStorage and is only sent to Google.
+## Live Data (100% Keyless)
+- **Weekly UK & EU fuel baselines:** A scheduled GitHub Action (`.github/workflows/update-prices.yml`) refreshes `data/prices.json` every Tuesday (official GOV.UK DESNZ Weekly Road Fuel Prices CSV) and Thursday (official European Commission Weekly Oil Bulletin XLSX), plus Frankfurter ECB FX fallback.
+- **Live exchange rate:** ECB reference rate from [Frankfurter](https://frankfurter.dev), refreshed automatically every 6 hours or by tapping the FX button. No API keys required anywhere.
 
 ## Local Development & Tests
 Serve the root folder with any static server (e.g. `python3 -m http.server 8000`) and run the math & parser unit tests with Node 22:

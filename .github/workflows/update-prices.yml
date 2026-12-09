@@ -2,8 +2,9 @@ name: Update Weekly Fuel Prices
 
 on:
   schedule:
-    # DESNZ publishes weekly UK road fuel prices every Tuesday morning
+    # UK DESNZ publishes Tuesday mornings; EU Weekly Oil Bulletin publishes Thursdays
     - cron: '0 14 * * 2'
+    - cron: '0 18 * * 4'
   workflow_dispatch:
 
 permissions:
@@ -19,7 +20,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Refresh data/prices.json from GOV.UK DESNZ & Frankfurter
+      - name: Refresh data/prices.json from GOV.UK DESNZ, EC Oil Bulletin & Frankfurter
         run: node scripts/update-prices.mjs
 
       - name: Commit updated prices if changed
@@ -28,7 +29,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add data/prices.json
-            git commit -m "chore(data): refresh weekly UK fuel prices & FX snapshot"
+            git commit -m "chore(data): refresh weekly UK & EU fuel prices & FX snapshot"
             git push
           else
             echo "No price updates to commit."

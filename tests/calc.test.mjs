@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import zlib from 'node:zlib';
 
 import {
   GALLON_UK_TO_LITRE,
@@ -17,15 +18,13 @@ import {
   encodeTripToParams,
   decodeTripFromParams
 } from '../js/calc.js';
-import {
-  extractJsonFromText,
-  normalizeMinorFuelPrice,
-  normalizeAiPrices
-} from '../js/api.js';
+import { normalizeMinorFuelPrice } from '../js/api.js';
 import { tripsToCsv } from '../js/storage.js';
 import {
   parseDesnzCsv,
-  buildUkPresetsFromDesnz
+  buildUkPresetsFromDesnz,
+  parseXlsxSheet,
+  parseEcOilBulletinRows
 } from '../scripts/update-prices.mjs';
 
 const approx = (actual, expected, tol = 0.02) => {
@@ -34,6 +33,51 @@ const approx = (actual, expected, tol = 0.02) => {
     `Expected ${actual} to be within ${tol} of ${expected}`
   );
 };
+
+// Minimal in-memory ZIP writer to test our zero-dependency XLSX parser end-to-end
+function buildTestZip(fileMap) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const [name, content] of Object.entries(fileMap)) {
+    const nameBuf = Buffer.from(name, 'utf8');
+    const rawBuf = Buffer.from(content, 'utf8');
+    const compBuf = zlib.deflateRawSync(rawBuf);
+
+    const lh = Buffer.alloc(30);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4);
+    lh.writeUInt16LE(8, 8); // deflate
+    lh.writeUInt32LE(compBuf.length, 18);
+    lh.writeUInt32LE(rawBuf.length, 22);
+    lh.writeUInt16LE(nameBuf.length, 26);
+
+    const ch = Buffer.alloc(46);
+    ch.writeUInt32LE(0x02014b50, 0);
+    ch.writeUInt16LE(20, 4);
+    ch.writeUInt16LE(20, 6);
+    ch.writeUInt16LE(8, 10); // deflate
+    ch.writeUInt32LE(compBuf.length, 20);
+    ch.writeUInt32LE(rawBuf.length, 24);
+    ch.writeUInt16LE(nameBuf.length, 28);
+    ch.writeUInt32LE(offset, 42);
+
+    localParts.push(lh, nameBuf, compBuf);
+    centralParts.push(ch, nameBuf);
+    offset += lh.length + nameBuf.length + compBuf.length;
+  }
+
+  const cdBuf = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(Object.keys(fileMap).length, 8);
+  eocd.writeUInt16LE(Object.keys(fileMap).length, 10);
+  eocd.writeUInt32LE(cdBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+
+  return Buffer.concat([...localParts, cdBuf, eocd]);
+}
 
 test('Fuel journey: UK imperial MPG, round trip, doubled tolls, ULEZ, and passenger split', () => {
   const res = calculateJourney({
@@ -52,21 +96,17 @@ test('Fuel journey: UK imperial MPG, round trip, doubled tolls, ULEZ, and passen
     cazCost: 12.5
   }, 1.18);
 
-  // 200 miles at 45 MPG = 4.4444 imp gal = 20.2048 litres @ £1.50 = £30.31
   assert.equal(res.actualDistance, 200);
   approx(res.totalGallons, 200 / 45, 0.001);
   approx(res.totalLitres, (200 / 45) * GALLON_UK_TO_LITRE, 0.01);
   approx(res.energyCost, ((200 / 45) * GALLON_UK_TO_LITRE) * 1.5, 0.01);
-  // Tolls doubled: £5.00; CAZ once: £12.50
   assert.equal(res.tollsCost, 5.0);
   assert.equal(res.cazCost, 12.5);
   approx(res.grandTotal, res.energyCost + 17.5, 0.01);
   approx(res.costPerPerson, res.grandTotal / 4, 0.01);
-  // Tank % used and stops
   approx(res.capacityPctUsed, (res.totalLitres / 50) * 100, 0.1);
   assert.equal(res.estimatedStops, 0);
   approx(res.fullFillCost, 75.0, 0.01);
-  // HMRC 45p/mile on 200 miles = £90.00
   approx(res.hmrc45GBP, 90.0, 0.01);
 });
 
@@ -79,7 +119,7 @@ test('EV journey: charging loss and Home + Rapid DC mix on long trip', () => {
     isRoundTrip: false,
     evEfficiencyUnit: 'mikwh',
     evEfficiency: 3.0,
-    evPrice: 7.0, // 7p home off-peak
+    evPrice: 7.0,
     evChargingLossPct: 10,
     evMixEnabled: true,
     evHomeRange: 180,
@@ -90,15 +130,12 @@ test('EV journey: charging loss and Home + Rapid DC mix on long trip', () => {
     cazCost: 0
   }, 1.18);
 
-  // First 180 mi = 60 kWh driven -> 66 kWh billed @ 7p = £4.62
-  // Next 120 mi = 40 kWh driven -> 44 kWh billed @ 79p = £34.76
   approx(res.evHomeKwh, 66.0, 0.01);
   approx(res.evRapidKwh, 44.0, 0.01);
   approx(res.totalKwhDriven, 100.0, 0.01);
   approx(res.totalKwhBilled, 110.0, 0.01);
   approx(res.energyCost, 4.62 + 34.76, 0.01);
   approx(res.costPerPerson, (4.62 + 34.76) / 2, 0.01);
-  // 100 kWh driven vs 80% of 64 kWh (51.2 kWh usable) -> 1 stop needed
   assert.equal(res.estimatedStops, 1);
 });
 
@@ -124,9 +161,7 @@ test('Vehicle Comparison: EV uses mi/kWh directly (regression test for 4.55x Imp
     }
   });
 
-  // Petrol: 10,000 / 40 = 250 gal = 1136.5225 L * £1.50 = £1,704.78
   approx(cmp.vehicleA.annualCost, (10000 / 40) * GALLON_UK_TO_LITRE * 1.5, 0.05);
-  // EV: (10,000 / 3.5) * 1.10 * £0.07 = £220.00 (2.2p/mile, NOT 9.1p/mile!)
   approx(cmp.vehicleB.annualCost, (10000 / 3.5) * 1.1 * 0.07, 0.05);
   approx(cmp.vehicleB.costPerDistMinor, 2.2, 0.01);
   approx(cmp.annualSavingsForB, cmp.vehicleA.annualCost - cmp.vehicleB.annualCost, 0.05);
@@ -136,11 +171,8 @@ test('Vehicle Comparison: EV uses mi/kWh directly (regression test for 4.55x Imp
 
 test('Preset price resolution respects live FX in both GBP and EUR without drift', () => {
   const presets = { unleaded: 150.0, franceUnleaded: 180.0 };
-  // UK preset in EUR at FX 1.20 => 180.0 c/L
   approx(resolveFuelPresetPrice('unleaded', presets, 'EUR', 1.2), 180.0, 0.01);
-  // EU preset in GBP at FX 1.20 => 150.0 p/L
   approx(resolveFuelPresetPrice('franceUnleaded', presets, 'GBP', 1.2), 150.0, 0.01);
-  // EV preset in EUR at FX 1.20 => 7.0 * 1.20 = 8.4 c/kWh
   approx(resolveEvPresetPrice('octopusOffPeak', 'EUR', 1.2), 8.4, 0.01);
 });
 
@@ -179,9 +211,11 @@ test('Edge cases: negative or zero inputs never yield NaN, Infinity, or negative
   assert.equal(res.totalLitres, 0);
   assert.equal(res.lPer100Km, 0);
   assert.ok(Number.isFinite(res.energyCostPerDistMinor));
+  assert.equal(normalizeMinorFuelPrice('1.55'), 155.0);
+  assert.equal(normalizeMinorFuelPrice(9999), null);
 });
 
-test('Shareable URL params round-trip fuel and EV trips', () => {
+test('Shareable URL params round-trip fuel and EV trips and isolate omitted defaults', () => {
   const evState = {
     powertrainMode: 'ev',
     currency: 'EUR',
@@ -221,42 +255,11 @@ test('Shareable URL params round-trip fuel and EV trips', () => {
   assert.equal(decoded.tollsCost, 14.5);
   assert.equal(decoded.cazCost, 0);
 
-  // Omitted optional fields must explicitly reset to defaults (prevent localStorage bleed)
   const minimal = decodeTripFromParams('?m=fuel&d=80&p=150&eff=45');
   assert.equal(minimal.passengers, 1);
   assert.equal(minimal.tollsCost, 0);
   assert.equal(minimal.cazCost, 0);
   assert.equal(minimal.isRoundTrip, false);
-});
-
-test('Gemini JSON extraction & price normalization handles noisy output and major-unit slip-ups', () => {
-  const noisy = `
-Here are today's fuel prices (source: RAC {2026}):
-\`\`\`json
-{
-  "unleaded": 153.6,
-  "diesel": 1.874,
-  "franceUnleaded": 1.84,
-  "germanyDiesel": { "eur": 191.2, "gbp": 162.0 },
-  "spainUnleaded": 9999,
-  "asdaUnleaded": 0.1
-}
-\`\`\`
-Note: values may vary by region {UK/EU}.
-  `;
-
-  const extracted = extractJsonFromText(noisy);
-  assert.ok(extracted);
-  const { presets, updatedCount } = normalizeAiPrices(extracted);
-
-  assert.equal(presets.unleaded, 153.6);
-  assert.equal(presets.diesel, 187.4);         // auto-scaled from £1.874
-  assert.equal(presets.franceUnleaded, 184.0); // auto-scaled from €1.84
-  assert.equal(presets.germanyDiesel, 191.2);  // legacy object shape still supported
-  assert.equal(presets.spainUnleaded, undefined); // rejected out-of-bounds
-  assert.equal(presets.asdaUnleaded, undefined);  // rejected out-of-bounds
-  assert.equal(updatedCount, 4);
-  assert.equal(normalizeMinorFuelPrice('1.55'), 155.0);
 });
 
 test('DESNZ CSV parser reads latest valid row and builds UK brand presets', () => {
@@ -275,6 +278,50 @@ test('DESNZ CSV parser reads latest valid row and builds UK brand presets', () =
   assert.equal(ukPresets.diesel, 187.4);
   assert.ok(ukPresets.tescoMomentum > ukPresets.unleaded);
   assert.ok(ukPresets.asdaUnleaded < ukPresets.unleaded);
+});
+
+test('EC Weekly Oil Bulletin zero-dependency XLSX/ZIP parser extracts EU country prices', () => {
+  const sharedStringsXml = `<?xml version="1.0" encoding="UTF-8"?>
+<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <si><t>Prices in force on 07/12/2026</t></si>
+  <si><t>Country</t></si>
+  <si><t>Euro-super 95</t></si>
+  <si><t>Automotive gas oil</t></si>
+  <si><t>France</t></si>
+  <si><t>Spain</t></si>
+  <si><t>Belgium</t></si>
+  <si><t>Netherlands</t></si>
+  <si><t>Germany</t></si>
+</sst>`;
+
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetData>
+    <row r="1"><c r="A1" t="s"><v>0</v></c></row>
+    <row r="2"><c r="A2" t="s"><v>1</v></c><c r="B2" t="s"><v>2</v></c><c r="C2" t="s"><v>3</v></c></row>
+    <row r="3"><c r="A3" t="s"><v>4</v></c><c r="B3"><v>1835.4</v></c><c r="C3"><v>1942.1</v></c></row>
+    <row r="4"><c r="A4" t="s"><v>5</v></c><c r="B4"><v>1652.0</v></c><c r="C4"><v>1784.0</v></c></row>
+    <row r="5"><c r="A5" t="s"><v>6</v></c><c r="B5"><v>1725.0</v></c><c r="C5"><v>1931.0</v></c></row>
+    <row r="6"><c r="A6" t="s"><v>7</v></c><c r="B6"><v>1985.0</v></c><c r="C6"><v>1976.0</v></c></row>
+    <row r="7"><c r="A7" t="s"><v>8</v></c><c r="B7"><v>1788.0</v></c><c r="C7"><v>1905.0</v></c></row>
+  </sheetData>
+</worksheet>`;
+
+  const xlsxBuf = buildTestZip({
+    'xl/sharedStrings.xml': sharedStringsXml,
+    'xl/worksheets/sheet1.xml': sheetXml
+  });
+
+  const rows = parseXlsxSheet(xlsxBuf);
+  const parsed = parseEcOilBulletinRows(rows);
+
+  assert.equal(parsed.publishedDate, '2026-12-07');
+  assert.equal(parsed.presets.franceUnleaded, 183.5);
+  assert.equal(parsed.presets.franceDiesel, 194.2);
+  assert.equal(parsed.presets.spainUnleaded, 165.2);
+  assert.equal(parsed.presets.belgiumDiesel, 193.1);
+  assert.equal(parsed.presets.netherlandsUnleaded, 198.5);
+  assert.equal(parsed.presets.germanyDiesel, 190.5);
 });
 
 test('CSV export properly escapes commas and quotes per RFC 4180', () => {
