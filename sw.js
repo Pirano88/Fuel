@@ -1,11 +1,11 @@
 // Offline-first service worker for UK Fuel & EV Journey Cost Calculator.
 // Bump VERSION whenever app shell files change.
-const VERSION = 'fuel-v3';
+const VERSION = 'fuel-v4';
 
 const SHELL = [
   './',
   './index.html',
-  './styles.css',
+  './styles.css?v=4',
   './manifest.webmanifest',
   './data/prices.json',
   './js/constants.js',
@@ -13,7 +13,7 @@ const SHELL = [
   './js/storage.js',
   './js/api.js',
   './js/icons.js',
-  './js/app.js',
+  './js/app.js?v=4',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -23,7 +23,12 @@ const SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(VERSION).then((cache) => cache.addAll(SHELL))
+    caches.open(VERSION)
+      .then((cache) => Promise.all(
+        SHELL.map((url) => fetch(url, { cache: 'no-cache' })
+          .then((res) => (res.ok ? cache.put(url, res) : null)))
+      ))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -50,10 +55,10 @@ self.addEventListener('fetch', (event) => {
   // Live FX API always goes straight to network
   if (/frankfurter/.test(url.hostname)) return;
 
-  // Same-origin app shell & data: network first, only cache valid 200 responses, fall back to cache offline
+  // Same-origin app shell & data: revalidate via network (no stale HTTP cache skew), fall back to SW cache offline
   if (url.origin === location.origin) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.ok && res.status === 200) {
             const copy = res.clone();

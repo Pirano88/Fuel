@@ -1295,28 +1295,28 @@ function bindEvents() {
   });
 
   // Header controls
-  $('currGbpBtn').addEventListener('click', () => setCurrency('GBP'));
-  $('currEurBtn').addEventListener('click', () => setCurrency('EUR'));
-  $('fetchFxBtn').addEventListener('click', () => refreshLiveFx(false));
-  $('unitMilesBtn').addEventListener('click', () => setDistanceUnit('miles'));
-  $('unitKmBtn').addEventListener('click', () => setDistanceUnit('km'));
-  $('freshnessPill').addEventListener('click', openSettingsModal);
-  $('openSettingsBtn').addEventListener('click', openSettingsModal);
-  $('themeToggleBtn').addEventListener('click', () => {
+  $('currGbpBtn')?.addEventListener('click', () => setCurrency('GBP'));
+  $('currEurBtn')?.addEventListener('click', () => setCurrency('EUR'));
+  $('fetchFxBtn')?.addEventListener('click', () => refreshLiveFx(false));
+  $('unitMilesBtn')?.addEventListener('click', () => setDistanceUnit('miles'));
+  $('unitKmBtn')?.addEventListener('click', () => setDistanceUnit('km'));
+  $('freshnessPill')?.addEventListener('click', openSettingsModal);
+  $('openSettingsBtn')?.addEventListener('click', openSettingsModal);
+  $('themeToggleBtn')?.addEventListener('click', () => {
     document.documentElement.classList.toggle('dark');
     lsSet(KEYS.THEME, document.documentElement.classList.contains('dark') ? 'dark' : 'light');
     syncThemeIcon();
   });
 
   // Powertrain
-  $('fuelModeBtn').addEventListener('click', () => {
+  $('fuelModeBtn')?.addEventListener('click', () => {
     form.powertrainMode = 'fuel';
     activeGarageId = null;
     syncFormToDom();
     renderGarageBar();
     persistAndCalculate();
   });
-  $('evModeBtn').addEventListener('click', () => {
+  $('evModeBtn')?.addEventListener('click', () => {
     form.powertrainMode = 'ev';
     activeGarageId = null;
     syncFormToDom();
@@ -1325,32 +1325,32 @@ function bindEvents() {
   });
 
   // Distance & Round Trip
-  $('distance').addEventListener('input', (e) => {
+  $('distance')?.addEventListener('input', (e) => {
     form.distance = clampNonNegative(e.target.value, 0);
     const slider = $('distanceSlider');
     slider.value = Math.min(Number(slider.max), Math.max(Number(slider.min), form.distance));
     persistAndCalculate();
   });
 
-  $('distanceSlider').addEventListener('input', (e) => {
+  $('distanceSlider')?.addEventListener('input', (e) => {
     form.distance = clampNonNegative(e.target.value, 0);
     $('distance').value = form.distance;
     persistAndCalculate();
   });
 
-  $('isRoundTrip').addEventListener('change', (e) => {
+  $('isRoundTrip')?.addEventListener('change', (e) => {
     form.isRoundTrip = e.target.checked;
     $('doubleTollsWrap').classList.toggle('hidden', !form.isRoundTrip);
     persistAndCalculate();
   });
 
-  $('doubleTollsOnReturn').addEventListener('change', (e) => {
+  $('doubleTollsOnReturn')?.addEventListener('change', (e) => {
     form.doubleTollsOnReturn = e.target.checked;
     persistAndCalculate();
   });
 
   // Fuel inputs
-  $('fuelType').addEventListener('change', (e) => {
+  $('fuelType')?.addEventListener('change', (e) => {
     form.fuelType = e.target.value;
     form.customFuelPrice = false;
     form.fuelPrice = Number(resolveFuelPresetPrice(form.fuelType, presetMap, form.currency, exchangeRateEUR).toFixed(1));
@@ -1359,14 +1359,14 @@ function bindEvents() {
     persistAndCalculate();
   });
 
-  $('fuelPrice').addEventListener('input', (e) => {
+  $('fuelPrice')?.addEventListener('input', (e) => {
     form.fuelPrice = clampNonNegative(e.target.value, 0);
     form.customFuelPrice = true;
     $('customFuelHint').classList.remove('hidden');
     persistAndCalculate();
   });
 
-  $('efficiencyUnitSelect').addEventListener('change', (e) => {
+  $('efficiencyUnitSelect')?.addEventListener('change', (e) => {
     const nextUnit = e.target.value;
     form.efficiency = convertFuelEfficiency(form.efficiency, form.efficiencyUnit, nextUnit);
     form.efficiencyUnit = nextUnit;
@@ -1374,19 +1374,19 @@ function bindEvents() {
     persistAndCalculate();
   });
 
-  $('mpg').addEventListener('input', (e) => {
+  $('mpg')?.addEventListener('input', (e) => {
     form.efficiency = clampNonNegative(e.target.value, 0);
     activeGarageId = null;
     persistAndCalculate();
   });
 
-  $('tankLitres').addEventListener('input', (e) => {
+  $('tankLitres')?.addEventListener('input', (e) => {
     form.tankLitres = clampNonNegative(e.target.value, 0);
     persistAndCalculate();
   });
 
   // EV inputs
-  $('evTariffPreset').addEventListener('change', (e) => {
+  $('evTariffPreset')?.addEventListener('change', (e) => {
     form.evTariffPreset = e.target.value;
     form.customEvPrice = false;
     form.evPrice = Number(resolveEvPresetPrice(form.evTariffPreset, form.currency, exchangeRateEUR).toFixed(1));
@@ -1394,13 +1394,13 @@ function bindEvents() {
     persistAndCalculate();
   });
 
-  $('evPrice').addEventListener('input', (e) => {
+  $('evPrice')?.addEventListener('input', (e) => {
     form.evPrice = clampNonNegative(e.target.value, 0);
     form.customEvPrice = true;
     persistAndCalculate();
   });
 
-  $('evEfficiencyUnitSelect').addEventListener('change', (e) => {
+  $('evEfficiencyUnitSelect')?.addEventListener('change', (e) => {
     const nextUnit = e.target.value;
     form.evEfficiency = convertEvEfficiency(form.evEfficiency, form.evEfficiencyUnit, nextUnit);
     form.evEfficiencyUnit = nextUnit;
@@ -1408,93 +1408,93 @@ function bindEvents() {
     persistAndCalculate();
   });
 
-  $('evEfficiency').addEventListener('input', (e) => {
+  $('evEfficiency')?.addEventListener('input', (e) => {
     form.evEfficiency = clampNonNegative(e.target.value, 0);
     activeGarageId = null;
     persistAndCalculate();
   });
 
-  $('batteryKwh').addEventListener('input', (e) => {
+  $('batteryKwh')?.addEventListener('input', (e) => {
     form.batteryKwh = clampNonNegative(e.target.value, 0);
     persistAndCalculate();
   });
 
-  $('evChargingLossPct').addEventListener('input', (e) => {
+  $('evChargingLossPct')?.addEventListener('input', (e) => {
     form.evChargingLossPct = clampRange(e.target.value, 0, 30, 0);
     persistAndCalculate();
   });
 
-  $('evMixEnabled').addEventListener('change', (e) => {
+  $('evMixEnabled')?.addEventListener('change', (e) => {
     form.evMixEnabled = e.target.checked;
     $('evMixFields').classList.toggle('hidden', !form.evMixEnabled);
     persistAndCalculate();
   });
 
-  $('evHomeRange').addEventListener('input', (e) => {
+  $('evHomeRange')?.addEventListener('input', (e) => {
     form.evHomeRange = clampNonNegative(e.target.value, 0);
     persistAndCalculate();
   });
 
-  $('evRapidPrice').addEventListener('input', (e) => {
+  $('evRapidPrice')?.addEventListener('input', (e) => {
     form.evRapidPrice = clampNonNegative(e.target.value, 0);
     persistAndCalculate();
   });
 
   // Passengers, Tolls, CAZ, HMRC
-  $('passengers').addEventListener('input', (e) => {
+  $('passengers')?.addEventListener('input', (e) => {
     form.passengers = Math.max(1, Math.floor(clampNonNegative(e.target.value, 1)) || 1);
     persistAndCalculate();
   });
 
-  $('tollsCost').addEventListener('input', (e) => {
+  $('tollsCost')?.addEventListener('input', (e) => {
     form.tollsCost = clampNonNegative(e.target.value, 0);
     persistAndCalculate();
   });
 
-  $('cazCost').addEventListener('input', (e) => {
+  $('cazCost')?.addEventListener('input', (e) => {
     form.cazCost = clampNonNegative(e.target.value, 0);
     persistAndCalculate();
   });
 
-  $('showHmrcToggle').addEventListener('change', (e) => {
+  $('showHmrcToggle')?.addEventListener('change', (e) => {
     form.showHmrc = e.target.checked;
     persistAndCalculate();
   });
 
   // Save Trip drawer
-  $('openSaveTripBtn').addEventListener('click', openSaveTripDrawer);
-  $('confirmSaveTripBtn').addEventListener('click', saveCurrentTrip);
-  $('cancelSaveTripBtn').addEventListener('click', closeSaveTripDrawer);
-  $('tripNameInput').addEventListener('keydown', (e) => {
+  $('openSaveTripBtn')?.addEventListener('click', openSaveTripDrawer);
+  $('confirmSaveTripBtn')?.addEventListener('click', saveCurrentTrip);
+  $('cancelSaveTripBtn')?.addEventListener('click', closeSaveTripDrawer);
+  $('tripNameInput')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') saveCurrentTrip();
     if (e.key === 'Escape') closeSaveTripDrawer();
   });
 
   // Quick share actions
-  $('copySummaryBtn').addEventListener('click', () => {
+  $('copySummaryBtn')?.addEventListener('click', () => {
     copyText(buildBreakdownText(false), 'Copied trip breakdown to clipboard!');
   });
-  $('copyLinkBtn').addEventListener('click', () => {
+  $('copyLinkBtn')?.addEventListener('click', () => {
     copyText(buildShareUrl(), 'Copied shareable trip link!');
   });
-  $('whatsappShareBtn').addEventListener('click', () => {
+  $('whatsappShareBtn')?.addEventListener('click', () => {
     const text = buildBreakdownText(true);
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   });
 
   // Vehicle Comparison bindings
-  $('cmpAnnualDistance').addEventListener('input', (e) => {
+  $('cmpAnnualDistance')?.addEventListener('input', (e) => {
     compare.annualDistance = clampNonNegative(e.target.value, 0);
     saveCompareState(compare);
     renderComparison();
   });
-  $('cmpPriceDiff').addEventListener('input', (e) => {
+  $('cmpPriceDiff')?.addEventListener('input', (e) => {
     compare.priceDiff = clampNonNegative(e.target.value, 0);
     saveCompareState(compare);
     renderComparison();
   });
 
-  $('cmpLoadCurrentBtn').addEventListener('click', () => {
+  $('cmpLoadCurrentBtn')?.addEventListener('click', () => {
     const isEv = form.powertrainMode === 'ev';
     const presetMeta = FUEL_PRESET_META.find((m) => m.key === form.fuelType);
     compare.vehicleA = {
@@ -1513,7 +1513,7 @@ function bindEvents() {
   for (const side of ['A', 'B']) {
     const getVehicle = () => (side === 'A' ? compare.vehicleA : compare.vehicleB);
 
-    $(`cmpName${side}`).addEventListener('input', (e) => {
+    $(`cmpName${side}`)?.addEventListener('input', (e) => {
       getVehicle().name = e.target.value;
       saveCompareState(compare);
       renderComparison();
@@ -1521,7 +1521,7 @@ function bindEvents() {
 
     for (const mode of ['fuel', 'ev']) {
       const btnId = mode === 'fuel' ? `cmpModeFuel${side}` : `cmpModeEv${side}`;
-      $(btnId).addEventListener('click', () => {
+      $(btnId)?.addEventListener('click', () => {
         const v = getVehicle();
         if (v.powertrain === mode) return;
         v.powertrain = mode;
@@ -1540,7 +1540,7 @@ function bindEvents() {
       });
     }
 
-    $(`cmpUnit${side}`).addEventListener('change', (e) => {
+    $(`cmpUnit${side}`)?.addEventListener('change', (e) => {
       const v = getVehicle();
       const nextUnit = e.target.value;
       v.efficiency = v.powertrain === 'ev'
@@ -1552,13 +1552,13 @@ function bindEvents() {
       renderComparison();
     });
 
-    $(`cmpEff${side}`).addEventListener('input', (e) => {
+    $(`cmpEff${side}`)?.addEventListener('input', (e) => {
       getVehicle().efficiency = clampNonNegative(e.target.value, 0);
       saveCompareState(compare);
       renderComparison();
     });
 
-    $(`cmpPrice${side}`).addEventListener('input', (e) => {
+    $(`cmpPrice${side}`)?.addEventListener('input', (e) => {
       getVehicle().price = clampNonNegative(e.target.value, 0);
       saveCompareState(compare);
       renderComparison();
@@ -1566,15 +1566,15 @@ function bindEvents() {
   }
 
   // Saved Trips buttons
-  $('exportCsvBtn').addEventListener('click', exportTripsCsv);
-  $('clearHistoryBtn').addEventListener('click', clearAllTrips);
+  $('exportCsvBtn')?.addEventListener('click', exportTripsCsv);
+  $('clearHistoryBtn')?.addEventListener('click', clearAllTrips);
 
   // Data & Preferences Modal
-  $('closeSettingsBtn').addEventListener('click', closeSettingsModal);
-  $('settingsModal').addEventListener('click', (e) => {
+  $('closeSettingsBtn')?.addEventListener('click', closeSettingsModal);
+  $('settingsModal')?.addEventListener('click', (e) => {
     if (e.target === $('settingsModal')) closeSettingsModal();
   });
-  $('refreshDataBtn').addEventListener('click', async () => {
+  $('refreshDataBtn')?.addEventListener('click', async () => {
     const btn = $('refreshDataBtn');
     const orig = btn.innerHTML;
     btn.disabled = true;
@@ -1587,7 +1587,7 @@ function bindEvents() {
       btn.innerHTML = orig;
     }
   });
-  $('resetDefaultsBtn').addEventListener('click', () => {
+  $('resetDefaultsBtn')?.addEventListener('click', () => {
     form = { ...DEFAULT_FORM_STATE };
     form.fuelPrice = Number(resolveFuelPresetPrice(form.fuelType, presetMap, form.currency, exchangeRateEUR).toFixed(1));
     form.evPrice = Number(resolveEvPresetPrice(form.evTariffPreset, form.currency, exchangeRateEUR).toFixed(1));
@@ -1600,13 +1600,13 @@ function bindEvents() {
   });
 
   // Garage Modal
-  $('closeGarageModalBtn').addEventListener('click', closeGarageModal);
-  $('cancelGarageModalBtn').addEventListener('click', closeGarageModal);
-  $('garageModal').addEventListener('click', (e) => {
+  $('closeGarageModalBtn')?.addEventListener('click', closeGarageModal);
+  $('cancelGarageModalBtn')?.addEventListener('click', closeGarageModal);
+  $('garageModal')?.addEventListener('click', (e) => {
     if (e.target === $('garageModal')) closeGarageModal();
   });
-  $('confirmSaveGarageBtn').addEventListener('click', confirmSaveGarageVehicle);
-  $('garageNameInput').addEventListener('keydown', (e) => {
+  $('confirmSaveGarageBtn')?.addEventListener('click', confirmSaveGarageVehicle);
+  $('garageNameInput')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') confirmSaveGarageVehicle();
   });
 
@@ -1618,7 +1618,7 @@ function bindEvents() {
   });
 
   // Toast Undo action
-  $('toastActionBtn').addEventListener('click', () => {
+  $('toastActionBtn')?.addEventListener('click', () => {
     if (toastActionHandler) {
       const fn = toastActionHandler;
       toastActionHandler = null;
@@ -1628,7 +1628,7 @@ function bindEvents() {
   });
 
   // SW update banner button
-  $('applyUpdateBtn').addEventListener('click', () => {
+  $('applyUpdateBtn')?.addEventListener('click', () => {
     if (waitingServiceWorker) {
       waitingServiceWorker.postMessage({ type: 'SKIP_WAITING' });
     } else {
