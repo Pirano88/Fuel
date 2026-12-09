@@ -71,8 +71,8 @@ export async function buildStandaloneHtml() {
     .replace('<link rel="manifest" href="manifest.webmanifest">', '')
     .replace('<link rel="icon" href="icons/icon.svg" type="image/svg+xml">', `<link rel="icon" href="${inlineFavicon}" type="image/svg+xml">`)
     .replace('<link rel="apple-touch-icon" href="icons/icon-192.png">', '')
-    .replace('<link rel="stylesheet" href="styles.css">', `<style>\n${cssRaw}\n</style>`)
-    .replace('<script type="module" src="js/app.js"></script>', `<script>\n${bundledJs}\n</script>`);
+    .replace(/<link rel="stylesheet" href="styles\.css(?:\?[^"]*)?">/, `<style>\n${cssRaw}\n</style>`)
+    .replace(/<script type="module" src="js\/app\.js(?:\?[^"]*)?"><\/script>/, `<script>\n${bundledJs}\n</script>`);
 
   return standalone;
 }
