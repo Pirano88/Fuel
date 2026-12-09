@@ -1,51 +1,67 @@
-// Offline cache for the Fuel Cost app. Bump VERSION when files change.
-const VERSION = 'fuel-v1';
+// Offline-first service worker for UK Fuel & EV Journey Cost Calculator.
+// Bump VERSION whenever app shell files change.
+const VERSION = 'fuel-v2';
+
 const SHELL = [
   './',
   './index.html',
+  './styles.css',
   './manifest.webmanifest',
+  './data/prices.json',
+  './js/constants.js',
+  './js/calc.js',
+  './js/storage.js',
+  './js/api.js',
+  './js/icons.js',
+  './js/app.js',
   './icons/icon.svg',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './icons/maskable-192.png',
+  './icons/maskable-512.png'
 ];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(VERSION).then((cache) => cache.addAll(SHELL))
+  );
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
   if (req.method !== 'GET') return;
+
   const url = new URL(req.url);
 
-  // Live data (exchange rate, Gemini) always goes to the network
+  // Live APIs (Frankfurter FX, Gemini AI) always go straight to network
   if (/frankfurter|generativelanguage\.googleapis/.test(url.hostname)) return;
 
-  // App pages: network first so updates show up, cache as fallback offline
+  // Same-origin app shell & data: network first, only cache valid 200 responses, fall back to cache offline
   if (url.origin === location.origin) {
-    e.respondWith(
+    event.respondWith(
       fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); return res; })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+        .then((res) => {
+          if (res && res.ok && res.status === 200) {
+            const copy = res.clone();
+            caches.open(VERSION).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((cached) => cached || caches.match('./index.html')))
     );
-    return;
   }
-
-  // CDN assets (Tailwind, fonts, icons): cache first, refresh in background
-  e.respondWith(
-    caches.match(req).then((cached) => {
-      const net = fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); return res; })
-        .catch(() => cached);
-      return cached || net;
-    })
-  );
 });

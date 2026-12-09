@@ -1,12 +1,11 @@
 {
   "name": "UK Fuel & Journey Cost Calculator",
   "short_name": "Fuel Cost",
-  "description": "Journey cost for petrol, diesel and EVs: UK MPG, litres, tariffs, GBP/EUR and cost splitting.",
+  "description": "Offline-ready UK & EU journey cost calculator for petrol, diesel and EVs: UK MPG, litres, EV tariffs & charging mix, live FX and cost splitting.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f8fafc",
+  "background_color": "#f4f7fb",
   "theme_color": "#0284c7",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
