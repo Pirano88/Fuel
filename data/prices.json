@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-11T08:53:10.993Z",
+  "updatedAt": "2026-12-16T06:52:41.978Z",
   "uk": {
     "source": "DESNZ Weekly Road Fuel Prices (GOV.UK)",
-    "publishedDate": "2026-12-07",
+    "publishedDate": "2026-12-14",
     "presets": {
-      "diesel": 187.4,
-      "unleaded": 153.6,
-      "superUnleaded": 166.9,
-      "tescoMomentum": 161.9,
-      "sainsburysSuper": 163.9,
-      "asdaUnleaded": 151.9,
-      "morrisonsUnleaded": 152.4,
-      "shellVpower": 173.9,
-      "bpUltimate": 174.9
+      "diesel": 184.7,
+      "unleaded": 150.6,
+      "superUnleaded": 163.9,
+      "tescoMomentum": 158.9,
+      "sainsburysSuper": 160.9,
+      "asdaUnleaded": 148.9,
+      "morrisonsUnleaded": 149.4,
+      "shellVpower": 170.9,
+      "bpUltimate": 171.9
     }
   },
   "eu": {
@@ -34,7 +34,7 @@
   },
   "fx": {
     "source": "ECB reference rate (Frankfurter)",
-    "date": "2026-12-10",
-    "gbpToEur": 1.1988
+    "date": "2026-12-15",
+    "gbpToEur": 1.195
   }
 }
