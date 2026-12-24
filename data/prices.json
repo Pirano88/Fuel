@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-22T20:08:12.399Z",
+  "updatedAt": "2026-12-24T22:28:45.037Z",
   "uk": {
     "source": "DESNZ Weekly Road Fuel Prices (GOV.UK)",
     "publishedDate": "2026-12-21",
@@ -18,23 +18,23 @@
   },
   "eu": {
     "source": "European Commission Weekly Oil Bulletin",
-    "publishedDate": "2026-12-14",
+    "publishedDate": "2026-12-21",
     "presets": {
-      "franceUnleaded": 195.4,
-      "franceDiesel": 196.2,
-      "spainUnleaded": 144.5,
-      "spainDiesel": 166,
-      "belgiumUnleaded": 170.3,
-      "belgiumDiesel": 204.1,
-      "netherlandsUnleaded": 208.2,
-      "netherlandsDiesel": 204.8,
-      "germanyUnleaded": 192.5,
-      "germanyDiesel": 208
+      "franceUnleaded": 193.4,
+      "franceDiesel": 189.2,
+      "spainUnleaded": 142.8,
+      "spainDiesel": 160.6,
+      "belgiumUnleaded": 169.2,
+      "belgiumDiesel": 198.1,
+      "netherlandsUnleaded": 208.8,
+      "netherlandsDiesel": 204.9,
+      "germanyUnleaded": 190.4,
+      "germanyDiesel": 207.8
     }
   },
   "fx": {
     "source": "ECB reference rate (Frankfurter)",
-    "date": "2026-12-22",
-    "gbpToEur": 1.196
+    "date": "2026-12-24",
+    "gbpToEur": 1.1945
   }
 }
